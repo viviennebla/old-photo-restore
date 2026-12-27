@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photo Restore Local</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="toolbar">
+        <div>
+          <h1>Photo Restore Local</h1>
+          <p>本地照片修复推理台</p>
+        </div>
+        <div class="status-pill" id="statusPill">Idle</div>
+      </section>
+
+      <section class="workspace">
+        <form class="controls" id="inferForm">
+          <label class="dropzone" for="imageInput">
+            <input id="imageInput" name="image" type="file" accept="image/*,video/*" required />
+            <span id="fileName">选择图片或视频</span>
+          </label>
+
+          <div class="field">
+            <label for="outputDir">输出目录</label>
+            <div class="path-picker">
+              <input id="outputDir" name="output_dir" type="text" value="outputs/webapp" />
+              <button id="chooseOutputDir" type="button">选择</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="device">设备</label>
+            <select id="device" name="device">
+              <option value="auto" selected>Auto</option>
+              <option value="mps">MPS</option>
+              <option value="cpu">CPU</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="workflow">处理流程</label>
+            <select id="workflow" name="workflow">
+              <option value="sr_face" selected>整图 SR + 原图人脸融合</option>
+              <option value="sr">仅整图 SR</option>
+              <option value="face">仅人脸修复</option>
+            </select>
+          </div>
+
+          <div class="field" id="srModelField">
+            <label for="srModel">整图模型</label>
+            <select id="srModel" name="sr_model">
+              <option value="realesrgan-x4plus" selected>RealESRGAN x4plus</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="outputScale">输出尺寸</label>
+            <select id="outputScale" name="output_scale">
+              <option value="keep" selected>保持原尺寸</option>
+              <option value="2x">2x</option>
+              <option value="4x">4x</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="timingMode">视频时间轴</label>
+            <select id="timingMode" name="timing_mode">
+              <option value="auto" selected>自动保持</option>
+              <option value="cfr">固定帧率</option>
+              <option value="vfr">逐帧时长</option>
+            </select>
+          </div>
+
+          <input id="restoreMode" name="restore_mode" type="hidden" value="sr_face_keep" />
+
+          <div class="field face-field">
+            <label for="modelVersion">人脸模型</label>
+            <select id="modelVersion" name="model_version">
+              <option value="1.4" selected>GFPGAN v1.4</option>
+              <option value="1.3">GFPGAN v1.3</option>
+            </select>
+          </div>
+
+          <div class="field face-field">
+            <label for="weight">人脸修复强度 <span id="weightValue">0.35</span></label>
+            <input id="weight" name="weight" type="range" min="0" max="1" step="0.05" value="0.35" />
+          </div>
+
+          <label class="check face-field">
+            <input id="onlyCenterFace" name="only_center_face" type="checkbox" />
+            <span>只修复中心人脸</span>
+          </label>
+
+          <div class="field">
+            <label for="inpaintBackend">缺损补全</label>
+            <select id="inpaintBackend" name="inpaint_backend">
+              <option value="none" selected>关闭</option>
+              <option value="opencv">OpenCV（轻微划痕）</option>
+              <option value="lama_onnx">LaMa ONNX（白斑/缺失区域）</option>
+            </select>
+          </div>
+
+          <div class="field inpaint-field hidden">
+            <label for="damageMask">缺损检测范围</label>
+            <select id="damageMask" name="damage_mask">
+              <option value="conservative">保守</option>
+              <option value="balanced" selected>均衡</option>
+              <option value="aggressive">积极</option>
+            </select>
+          </div>
+
+          <div class="field lama-field hidden">
+            <label for="lamaModel">LaMa 模型</label>
+            <div class="path-picker">
+              <input id="lamaModel" name="lama_model" type="text" value="work/models/lama_fp32.onnx" />
+              <button id="chooseLamaModel" type="button">选择</button>
+            </div>
+          </div>
+
+          <button class="primary" id="runButton" type="submit">开始推理</button>
+        </form>
+
+        <section class="viewer">
+          <div class="panel compare-panel">
+            <header>
+              <span>滑动对比</span>
+              <small>左侧原图 / 右侧结果</small>
+            </header>
+            <div class="compare-stage" id="compareStage">
+              <img id="compareBase" alt="对比原图" />
+              <div class="compare-result-layer" id="compareResultLayer">
+                <img id="compareResult" alt="对比结果" />
+              </div>
+              <div class="compare-handle" id="compareHandle" aria-hidden="true"></div>
+              <span class="compare-badge compare-badge-left">原图</span>
+              <span class="compare-badge compare-badge-right">结果</span>
+              <div class="placeholder" id="comparePlaceholder">等待选择图片</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <header>
+              <span>原图</span>
+              <small id="inputMeta"></small>
+            </header>
+            <div class="image-box">
+              <img id="inputPreview" alt="原图预览" />
+              <video id="inputVideo" controls muted playsinline></video>
+              <div class="placeholder" id="inputPlaceholder">等待选择文件</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <header>
+              <span>结果</span>
+              <small id="outputMeta"></small>
+            </header>
+            <div class="image-box">
+              <img id="outputPreview" alt="修复结果" />
+              <video id="outputVideo" controls playsinline></video>
+              <div class="placeholder" id="outputPlaceholder">推理完成后显示</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="progress">
+        <div class="progress-head">
+          <strong id="jobTitle">未开始</strong>
+          <span id="jobStats"></span>
+        </div>
+        <div class="bar">
+          <span id="barFill"></span>
+        </div>
+        <pre id="logBox"></pre>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+# Local data, model caches, downloaded tools and outputs
+/work/
+/outputs/
+/gfpgan/weights/
+/weights/
+/inputs/
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+*.pth
+*.pt
+*.onnx
+*.ckpt
+*.safetensors
+*.manifest.json
+*_work/
+
+# Photos, scans, clips and archives
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]*
+*.[bB][mM][pP]
+*.[wW][eE][bB][pP]
+*.[gG][iI][fF]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[mM][kK][vV]
+*.[aA][vV][iI]
+*.[wW][eE][bB][mM]
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
+*.zip
+
+# Machine-specific files
+.DS_Store
+.env
+.env.*
+*.log
+.idea/
+.vscode/
