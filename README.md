@@ -70,6 +70,8 @@ python run_restore_video.py --input clip.mp4 --output outputs/restored.mp4 --res
 
 ## 视频注意事项
 
+[多帧视频修复选型与实测](docs/temporal-models.md)对比了 RealBasicVSR、FastDVDnet 和现有单帧模型，包含运动区域、邻帧信息与分段接缝测试。
+
 [Apple M5 视频修复实测](docs/m5-video-restoration.md)记录了原版、半精度、Core ML 和跨帧缓存的速度与画质差异，以及逐帧修复的时序限制。实验后端尚未集成。
 
 - 使用 FFmpeg 拆帧，复用同一套模型逐帧推理，再合成 H.264 视频。脚本优先复制原音轨，失败时尝试 AAC。输出旁的 `.manifest.json` 记录帧数、时间轴模式和人脸计数。
