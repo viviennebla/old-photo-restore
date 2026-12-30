@@ -70,6 +70,8 @@ python run_restore_video.py --input clip.mp4 --output outputs/restored.mp4 --res
 
 ## 视频注意事项
 
+[Apple M5 视频修复实测](docs/m5-video-restoration.md)记录了原版、半精度、Core ML 和跨帧缓存的速度与画质差异，以及逐帧修复的时序限制。实验后端尚未集成。
+
 - 使用 FFmpeg 拆帧，复用同一套模型逐帧推理，再合成 H.264 视频。脚本优先复制原音轨，失败时尝试 AAC。输出旁的 `.manifest.json` 记录帧数、时间轴模式和人脸计数。
 - 先截取几秒短片试跑。当前实现会在磁盘上保存全部原始帧和处理帧，`--max-frames` 在拆帧后才生效。默认结束后清理临时帧，`--keep-work-dir` 可用于排查问题。
 - `sr_keep` 和 `sr_face_keep` 仍运行 4 倍超分模型，再缩回原尺寸。若只关心人脸，优先尝试 `face`。当前实现没有跨帧跟踪或时序平滑，运动镜头需检查闪烁和人脸一致性。
